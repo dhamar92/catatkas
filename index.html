@@ -12,10 +12,10 @@
   .app-icon{width:44px;height:44px;flex-shrink:0;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .subtitle{color:#64748b;font-size:13px;margin:6px 0 14px}
   .tools-btn{width:44px;height:44px;padding:0;flex-shrink:0;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;font-size:20px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .card{background:#fff;padding:14px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
   .card small{color:#64748b}
-  .card b{font-size:18px;display:block;margin-top:4px}
+  .card b{font-size:17px;display:block;margin-top:4px;white-space:nowrap}
   .card.saldoAwal{grid-column:1 / -1;background:#0f172a;color:#fff}
   .card.saldoAwal small{color:#cbd5e1}
   .in b{color:#16a34a}.out b{color:#dc2626}
@@ -30,8 +30,10 @@
   .tabs button.active{color:#0f172a;border-top:3px solid #0f172a}
   .item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:10px}
   .item small{color:#64748b}
-  .item b{white-space:nowrap}
-  .item > div:last-child{text-align:right;flex-shrink:0}
+  .item > div:first-child{min-width:0;flex:1}
+  .item > div:first-child b{white-space:normal;word-break:break-word}
+  .item > div:last-child{text-align:right;flex-shrink:0;margin-left:10px}
+  .item > div:last-child > b{white-space:nowrap}
   .actions{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
   .del{width:auto;padding:4px 10px;background:#fee2e2;color:#dc2626}
   .edit{width:auto;padding:4px 10px;background:#fef3c7;color:#92400e}
@@ -304,7 +306,7 @@ function render(){
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.7 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN v9.8 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
@@ -317,7 +319,6 @@ function render(){
   let isFilterTipe = !!ft;
   let totalFiltered = filtered.reduce((a,b)=> a + b.nominal, 0);
 
-  // Saldo Awal Periode: kalau filter bulan, = saldo akhir bulan sebelumnya
   let saldoAwalPeriode = saldoAwal;
   if(fb){
     let masukSebelum = data.filter(d=>d.tipe==='masuk' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
