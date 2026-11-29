@@ -231,6 +231,7 @@ function restoreData(){
 function simpan(){
   let nominal = getNominalValue();
   let ket = document.getElementById('ket').value.trim();
+  ket = ket.charAt(0).toUpperCase() + ket.slice(1);
   let tipe = document.getElementById('tipe').value;
   let tanggal = document.getElementById('tanggal').value;
   if(!nominal || !ket || !tanggal) return alert('Lengkapi semua!');
@@ -315,7 +316,7 @@ function render(){
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.10 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN v9.11 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
