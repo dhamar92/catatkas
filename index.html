@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CatatKas</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<style>
+  *{box-sizing:border-box;font-family:system-ui,sans-serif}
+  body{margin:0;background:#f1f5f9;padding:16px;padding-bottom:90px}
+  .header{display:flex;align-items:center;gap:12px;margin:4px 0 2px;justify-content:space-between}
+  .header h1{font-size:22px;margin:0}
+  .app-icon{width:44px;height:44px;flex-shrink:0;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .app-icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .subtitle{color:#64748b;font-size:13px;margin:6px 0 14px}
+  .tools-btn{width:44px;height:44px;padding:0;flex-shrink:0;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;font-size:20px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .card{background:#fff;padding:14px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card small{color:#64748b}
+  .card b{font-size:18px;display:block;margin-top:4px}
+  .card.saldoAwal{grid-column:1 / -1;background:#0f172a;color:#fff}
+  .card.saldoAwal small{color:#cbd5e1}
+  .in b{color:#16a34a}.out b{color:#dc2626}
+  .box{background:#fff;padding:16px;border-radius:14px;margin-top:14px}
+  .box.editing{border:2px solid #f59e0b;background:#fffbeb}
+  input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid #cbd5e1;margin-top:8px;font-size:15px}
+  button{background:#0f172a;color:#fff;border:none;font-weight:700}
+  button.secondary{background:#e2e8f0;color:#0f172a}
+  button.small{width:auto;padding:6px 12px;font-size:13px;margin-top:6px}
+  .tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0}
+  .tabs button{background:none;color:#64748b;border-radius:0}
+  .tabs button.active{color:#0f172a;border-top:3px solid #0f172a}
+  .item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:10px}
+  .item small{color:#64748b}
+  .actions{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+  .del{width:auto;padding:4px 10px;background:#fee2e2;color:#dc2626}
+  .edit{width:auto;padding:4px 10px;background:#fef3c7;color:#92400e}
+  .hidden{display:none}
+  @media print{ .tabs, .del, .edit, .no-print{display:none!important} body{padding:0;background:#fff} }
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .overlay.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px 18px 28px;max-height:88vh;overflow:auto}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center}
+  .sheet-head h3{margin:0}
+  .close{width:36px;height:36px;padding:0;background:#f1f5f9;color:#0f172a;border-radius:999px;cursor:pointer;font-size:18px}
+  .tool-box{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:12px}
+  .tool-box h4{margin:0 0 4px}
+  .tool-box p{font-size:13px;color:#64748b;margin:0}
+  .hint{font-size:12px;color:#64748b;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="app-icon"><img src="icon.png" alt="CatatKas"></div>
+    <h1>CatatKas</h1>
+  </div>
+  <button class="tools-btn" onclick="openTools()">🧰</button>
+</div>
+<p class="subtitle">Catat kas tim, simpel & transparan</p>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard">
+  <div class="box">
+    <b>Filter Dashboard</b>
+    <select id="filterBulanDashboard" onchange="render()"><option value="">Semua Transaksi</option></select>
+    <small style="display:block;margin-top:6px">Masuk, Keluar, Total Saldo & Transaksi Terakhir ngikutin filter ini.</small>
+  </div>
+  <div class="cards">
+    <div class="card saldoAwal">
+      <small id="labelTotalSaldo">Total Saldo - Semua Transaksi</small><b id="saldoAwalTxt">Rp 0</b>
+    </div>
+    <div class="card in"><small>Masuk</small><b id="totalMasuk">Rp 0</b></div>
+    <div class="card out"><small>Keluar</small><b id="totalKeluar">Rp 0</b></div>
+  </div>
+  <div class="box">
+    <b>Transaksi Terakhir</b>
+    <div id="recent"></div>
+  </div>
+</div>
+
+<!-- CATAT -->
+<div id="page-catat" class="hidden">
+  <div class="box" id="formBox">
+    <b id="formTitle">Catat Transaksi</b>
+    <div id="editInfo" class="hidden" style="background:#fef3c7;padding:10px;border-radius:10px;margin-top:8px;font-size:14px">⚠️ Mode Edit - Mengubah transaksi lama</div>
+    <select id="tipe"><option value="masuk">Uang Masuk (+)</option><option value="keluar">Uang Keluar (-)</option></select>
+    <input id="nominal" type="number" placeholder="Nominal (contoh: 50000)">
+    <input id="ket" type="text" placeholder="Keterangan (contoh: Iuran Demsky)">
+    <input id="tanggal" type="date">
+    <button id="btnSimpan" onclick="simpan()">Simpan</button>
+    <button id="btnBatal" class="secondary hidden" onclick="batalEdit()">Batal Edit</button>
+  </div>
+</div>
+<!-- LAPORAN -->
+<div id="page-laporan" class="hidden">
+  <div class="box">
+    <b>Filter Laporan</b>
+    <select id="filterBulan" onchange="render()"><option value="">Semua Bulan</option></select>
+    <select id="filterTipe" onchange="render()"><option value="">Semua</option><option value="masuk">Masuk Saja</option><option value="keluar">Keluar Saja</option></select>
+  </div>
+  <div class="box no-print">
+    <b>Export Laporan</b>
+    <button onclick="exportCSV()">Download Laporan CSV</button>
+    <button onclick="window.print()">🖨️ Cetak Laporan (PDF)</button>
+  </div>
+  <div class="box"><div id="laporan"></div></div>
+</div>
+
+<div class="tabs">
+  <button id="tab-dashboard" class="active" onclick="show('dashboard')">Dashboard</button>
+  <button id="tab-catat" onclick="show('catat')">+ Catat</button>
+  <button id="tab-laporan" onclick="show('laporan')">Laporan</button>
+</div>
+
+<!-- TOOLS -->
+<div class="overlay" id="toolsOverlay" onclick="if(event.target===this) closeTools()">
+  <div class="sheet">
+    <div class="sheet-head"><h3>🧰 Tools</h3><button class="close" onclick="closeTools()">✕</button></div>
+    <div class="tool-box">
+      <h4>💰 Ubah Saldo Awal</h4>
+      <p>Saldo awal dipakai sebagai modal awal sebelum ada transaksi.</p>
+      <input id="inputSaldoAwal" type="number" placeholder="Contoh: 1000000">
+      <button onclick="simpanSaldoAwal()">Simpan Saldo Awal</button>
+      <div class="hint">Saldo awal saat ini: <b id="saldoAwalNow">Rp 0</b></div>
+    </div>
+    <div class="tool-box">
+      <h4>📤 Backup Data</h4>
+      <p>Download semua transaksi + saldo awal jadi file JSON.</p>
+      <button onclick="backupData()">Download Backup (.json)</button>
+    </div>
+    <div class="tool-box">
+      <h4>📥 Restore Data</h4>
+      <p>Upload file backup. Data lama akan diganti.</p>
+      <input id="restoreFile" type="file" accept=".json,application/json">
+      <button class="secondary" onclick="restoreData()">Restore Data</button>
+    </div>
+    <div class="tool-box" style="border-color:#fecaca">
+      <h4>🗑️ Hapus Semua Data</h4>
+      <p>Hapus semua transaksi. Saldo awal tetap tersimpan.</p>
+      <button class="secondary" style="background:#fee2e2;color:#dc2626" onclick="resetData()">Hapus Semua Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('catatKas') || localStorage.getItem('kasTim') || '[]');
+let saldoAwal = Number(localStorage.getItem('saldoAwal') || 0);
+let editId = null;
+document.getElementById('tanggal').valueAsDate = new Date();
+document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+
+function rupiah(n){ return 'Rp ' + Number(n).toLocaleString('id-ID') }
+function show(p){
+  ['dashboard','catat','laporan'].forEach(x=>{
+    document.getElementById('page-'+x).classList.toggle('hidden', x!==p);
+    document.getElementById('tab-'+x).classList.toggle('active', x===p);
+  });
+  render();
+}
+function simpanSaldoAwal(){
+  let v = Number(document.getElementById('inputSaldoAwal').value || 0);
+  saldoAwal = v;
+  localStorage.setItem('saldoAwal', v);
+  alert('Saldo awal disimpan: ' + rupiah(v));
+  closeTools();
+  show('dashboard');
+}
+function editSaldoAwal(){ openTools(); }
+function openTools(){
+  document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+  document.getElementById('saldoAwalNow').innerText = rupiah(saldoAwal);
+  document.getElementById('toolsOverlay').classList.add('open');
+}
+function closeTools(){ document.getElementById('toolsOverlay').classList.remove('open'); }
+function backupData(){
+  let payload = { app:'CatatKas', exportedAt:new Date().toISOString(), saldoAwal, data };
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'}));
+  a.download = 'catatkas-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function restoreData(){
+  let file = document.getElementById('restoreFile').files[0];
+  if(!file) return alert('Pilih file backup dulu!');
+  let reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      let json = JSON.parse(e.target.result);
+      let newData = Array.isArray(json) ? json : (json.data || []);
+      let newSaldoAwal = Array.isArray(json) ? 0 : Number(json.saldoAwal || 0);
+      if(!Array.isArray(newData)) throw new Error('Format salah');
+      if(!confirm('Restore akan menimpa ' + data.length + ' transaksi lama dengan ' + newData.length + ' transaksi baru. Lanjut?')) return;
+      data = newData;
+      saldoAwal = newSaldoAwal;
+      localStorage.setItem('catatKas', JSON.stringify(data));
+      localStorage.setItem('saldoAwal', saldoAwal);
+      document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+      document.getElementById('restoreFile').value = '';
+      render();
+      closeTools();
+      alert('Restore berhasil! ' + newData.length + ' transaksi dimuat.');
+    }catch(err){ alert('File backup tidak valid!'); }
+  };
+  reader.readAsText(file);
+}
+function simpan(){
+  let nominal = Number(document.getElementById('nominal').value);
+  let ket = document.getElementById('ket').value.trim();
+  let tipe = document.getElementById('tipe').value;
+  let tanggal = document.getElementById('tanggal').value;
+  if(!nominal || !ket || !tanggal) return alert('Lengkapi semua!');
+  if(editId !== null){
+    let idx = data.findIndex(d=>d.id===editId);
+    if(idx !== -1) data[idx] = {id:editId, tipe, nominal, ket, tanggal};
+    alert('Transaksi berhasil diubah!');
+  } else {
+    data.unshift({id:Date.now(), tipe, nominal, ket, tanggal});
+    alert('Tersimpan!');
+  }
+  localStorage.setItem('catatKas', JSON.stringify(data));
+  batalEdit(true);
+  show('dashboard');
+}
+function editTransaksi(id){
+  let d = data.find(x=>x.id===id);
+  if(!d) return;
+  editId = id;
+  document.getElementById('tipe').value = d.tipe;
+  document.getElementById('nominal').value = d.nominal;
+  document.getElementById('ket').value = d.ket;
+  document.getElementById('tanggal').value = d.tanggal;
+  document.getElementById('formTitle').innerText = 'Edit Transaksi';
+  document.getElementById('btnSimpan').innerText = 'Update Transaksi';
+  document.getElementById('btnBatal').classList.remove('hidden');
+  document.getElementById('editInfo').classList.remove('hidden');
+  document.getElementById('formBox').classList.add('editing');
+  show('catat');
+  window.scrollTo(0,0);
+}
+function batalEdit(silent){
+  editId = null;
+  document.getElementById('nominal').value='';
+  document.getElementById('ket').value='';
+  document.getElementById('tanggal').valueAsDate = new Date();
+  document.getElementById('tipe').value = 'masuk';
+  document.getElementById('formTitle').innerText = 'Catat Transaksi';
+  document.getElementById('btnSimpan').innerText = 'Simpan';
+  document.getElementById('btnBatal').classList.add('hidden');
+  document.getElementById('editInfo').classList.add('hidden');
+  document.getElementById('formBox').classList.remove('editing');
+  if(!silent) show('laporan');
+}
+function hapus(id){
+  if(!confirm('Hapus transaksi ini?')) return;
+  if(editId === id) batalEdit(true);
+  data = data.filter(d=>d.id!==id);
+  localStorage.setItem('catatKas', JSON.stringify(data)); render();
+}
+function render(){
+  let masuk = data.filter(d=>d.tipe==='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluar = data.filter(d=>d.tipe==='keluar').reduce((a,b)=>a+b.nominal,0);
+  let saldoAkhir = saldoAwal + masuk - keluar;
+  let bulanIniDefault = new Date().toISOString().slice(0,7);
+  let bulanDashboard = document.getElementById('filterBulanDashboard').value;
+  let isSemua = !bulanDashboard;
+  let masukBulanIni = data.filter(d=>d.tipe==='masuk' && (isSemua || d.tanggal.startsWith(bulanDashboard))).reduce((a,b)=>a+b.nominal,0);
+  let keluarBulanIni = data.filter(d=>d.tipe==='keluar' && (isSemua || d.tanggal.startsWith(bulanDashboard))).reduce((a,b)=>a+b.nominal,0);
+  let masukSampaiBulan = data.filter(d=>d.tipe==='masuk' && (isSemua || d.tanggal.slice(0,7) <= bulanDashboard)).reduce((a,b)=>a+b.nominal,0);
+  let keluarSampaiBulan = data.filter(d=>d.tipe==='keluar' && (isSemua || d.tanggal.slice(0,7) <= bulanDashboard)).reduce((a,b)=>a+b.nominal,0);
+  let totalSaldoBulanIni = saldoAwal + masukSampaiBulan - keluarSampaiBulan;
+  document.getElementById('saldoAwalTxt').innerText = rupiah(totalSaldoBulanIni);
+  document.getElementById('labelTotalSaldo').innerText = isSemua ? 'Total Saldo - Semua Transaksi' : 'Total Saldo - ' + bulanDashboard;
+  document.getElementById('totalMasuk').innerText = rupiah(masukBulanIni);
+  document.getElementById('totalKeluar').innerText = rupiah(keluarBulanIni);
+  let selDash = document.getElementById('filterBulanDashboard');
+  let bulanSetDash = [...new Set([bulanIniDefault, ...data.map(d=>d.tanggal.slice(0,7))])].sort().reverse();
+  let valDash = selDash.value;
+  selDash.innerHTML = '<option value="">Semua Transaksi</option>' + bulanSetDash.map(b=>`<option value="${b}">${b}</option>`).join('');
+  if(valDash) selDash.value = valDash;
+  let recentFiltered = isSemua ? data : data.filter(d=>d.tanggal.startsWith(bulanDashboard));
+  document.getElementById('recent').innerHTML = recentFiltered.slice(0,5).map(d=>`
+    <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
+  `).join('') || 'Belum ada transaksi';
+  let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
+  let sel = document.getElementById('filterBulan');
+  let currentVal = sel.value;
+  sel.innerHTML = '<option value="">Semua Bulan</option>' + bulanSet.map(b=>`<option value="${b}">${b}</option>`).join('');
+  if(currentVal) sel.value = currentVal;
+  let fb = sel.value, ft = document.getElementById('filterTipe').value;
+  let filtered = data.filter(d => (!fb || d.tanggal.startsWith(fb)) && (!ft || d.tipe===ft));
+  let sorted = [...filtered].sort((a,b)=> a.tanggal.localeCompare(b.tanggal));
+  let saldoAwalLaporan = saldoAwal;
+  if(fb){
+    let masukSebelum = data.filter(d=>d.tipe==='masuk' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    let keluarSebelum = data.filter(d=>d.tipe==='keluar' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    saldoAwalLaporan = saldoAwal + masukSebelum - keluarSebelum;
+  }
+  let berjalan = saldoAwalLaporan;
+  let rows = sorted.map(d=>{
+    berjalan += d.tipe==='masuk' ? d.nominal : -d.nominal;
+    return `<div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal} • ${d.tipe} • Saldo: ${rupiah(berjalan)}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit no-print" onclick="editTransaksi(${d.id})">Edit</button><button class="del no-print" onclick="hapus(${d.id})">Hapus</button></div></div></div>`;
+  }).join('');
+  document.getElementById('laporan').innerHTML = `
+    <div class="item"><div><b>Saldo Awal ${fb ? ' - ' + fb : ''}</b><br><small>${fb ? 'Saldo akhir bulan sebelumnya' : 'Saldo awal global'}</small></div><b>${rupiah(saldoAwalLaporan)}</b></div>
+    ${rows || 'Tidak ada data'}
+    <div class="item"><div><b>Saldo Akhir</b></div><b>${rupiah(berjalan)}</b></div>
+  `;
+}
+function exportCSV(){
+  let masuk = data.filter(d=>d.tipe==='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluar = data.filter(d=>d.tipe==='keluar').reduce((a,b)=>a+b.nominal,0);
+  let csv = "LAPORAN CATATKAS\nSaldo Awal,"+saldoAwal+"\nTanggal,Tipe,Keterangan,Nominal\n" + data.map(d=>`${d.tanggal},${d.tipe},"${d.ket}",${d.nominal}`).join("\n") + `\nTotal Masuk,${masuk}\nTotal Keluar,${keluar}\nSaldo Akhir,${saldoAwal+masuk-keluar}`;
+  let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='laporan-catatKas.csv'; a.click();
+}
+function resetData(){ if(confirm('Hapus semua transaksi? Saldo awal tetap tersimpan.')){ data=[]; localStorage.removeItem('catatKas'); localStorage.removeItem('kasTim'); batalEdit(true); render(); closeTools(); } }
+render();
+</script>
+</body>
+</html>
