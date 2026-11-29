@@ -30,6 +30,8 @@
   .tabs button.active{color:#0f172a;border-top:3px solid #0f172a}
   .item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:10px}
   .item small{color:#64748b}
+  .item b{white-space:nowrap}
+  .item > div:last-child{text-align:right;flex-shrink:0}
   .actions{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
   .del{width:auto;padding:4px 10px;background:#fee2e2;color:#dc2626}
   .edit{width:auto;padding:4px 10px;background:#fef3c7;color:#92400e}
@@ -302,7 +304,7 @@ function render(){
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.6 ---
+  // --- LAPORAN v9.7 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
@@ -315,20 +317,32 @@ function render(){
   let isFilterTipe = !!ft;
   let totalFiltered = filtered.reduce((a,b)=> a + b.nominal, 0);
 
-  let berjalan = saldoAwal;
+  // Saldo Awal Periode: kalau filter bulan, = saldo akhir bulan sebelumnya
+  let saldoAwalPeriode = saldoAwal;
+  if(fb){
+    let masukSebelum = data.filter(d=>d.tipe==='masuk' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    let keluarSebelum = data.filter(d=>d.tipe==='keluar' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    saldoAwalPeriode = saldoAwal + masukSebelum - keluarSebelum;
+  }
+
+  let masukFiltered = filtered.filter(d=>d.tipe==='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluarFiltered = filtered.filter(d=>d.tipe==='keluar').reduce((a,b)=>a+b.nominal,0);
+  let saldoAkhirFiltered = saldoAwalPeriode + masukFiltered - keluarFiltered;
+
+  let berjalan = saldoAwalPeriode;
   let rows = sorted.map(d=>{
     berjalan += d.tipe==='masuk' ? d.nominal : -d.nominal;
     let saldoText = isFilterTipe ? '' : ` • Saldo: ${rupiah(berjalan)}`;
     return `<div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal} • ${d.tipe}${saldoText}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit no-print" onclick="editTransaksi(${d.id})">Edit</button><button class="del no-print" onclick="hapus(${d.id})">Hapus</button></div></div></div>`;
   }).join('');
 
-  let headerSaldoAwal = isFilterTipe ? '' : `<div class="item"><div><b>Saldo Awal</b></div><b>${rupiah(saldoAwal)}</b></div>`;
+  let headerSaldoAwal = isFilterTipe ? '' : `<div class="item"><div><b>Saldo Awal</b></div><b>${rupiah(saldoAwalPeriode)}</b></div>`;
   let footerLaporan = '';
   if(isFilterTipe){
     let labelTotal = ft === 'masuk' ? 'Total Masuk' : 'Total Keluar';
     footerLaporan = `<div class="item"><div><b>${labelTotal}</b></div><b>${rupiah(totalFiltered)}</b></div>`;
   } else {
-    footerLaporan = `<div class="item"><div><b>Saldo Akhir</b></div><b>${rupiah(saldoAkhir)}</b></div>`;
+    footerLaporan = `<div class="item"><div><b>Saldo Akhir</b></div><b>${rupiah(saldoAkhirFiltered)}</b></div>`;
   }
 
   document.getElementById('laporan').innerHTML = `
