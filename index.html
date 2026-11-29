@@ -106,7 +106,7 @@
     <b id="formTitle">Catat Transaksi</b>
     <div id="editInfo" class="hidden" style="background:#fef3c7;padding:10px;border-radius:10px;margin-top:8px;font-size:14px">⚠️ Mode Edit - Mengubah transaksi lama</div>
     <select id="tipe"><option value="masuk">Uang Masuk (+)</option><option value="keluar">Uang Keluar (-)</option></select>
-    <input id="nominal" type="number" placeholder="Nominal (contoh: 50000)">
+    <input id="nominal" type="text" inputmode="numeric" placeholder="Nominal (contoh: 1.000.000)" oninput="formatNominalInput(this)">
     <input id="ket" type="text" placeholder="Keterangan (contoh: Iuran Demsky)">
     <input id="tanggal" type="date">
     <button id="btnSimpan" onclick="simpan()">Simpan</button>
@@ -141,7 +141,7 @@
     <div class="tool-box">
       <h4>💰 Ubah Saldo Awal</h4>
       <p>Saldo awal dipakai sebagai modal awal sebelum ada transaksi.</p>
-      <input id="inputSaldoAwal" type="number" placeholder="Contoh: 1000000">
+      <input id="inputSaldoAwal" type="text" inputmode="numeric" placeholder="Contoh: 1.000.000" oninput="formatNominalInput(this)">
       <button onclick="simpanSaldoAwal()">Simpan Saldo Awal</button>
       <div class="hint">Saldo awal saat ini: <b id="saldoAwalNow">Rp 0</b></div>
     </div>
@@ -164,9 +164,17 @@ let data = JSON.parse(localStorage.getItem('catatKas') || localStorage.getItem('
 let saldoAwal = Number(localStorage.getItem('saldoAwal') || 0);
 let editId = null;
 document.getElementById('tanggal').valueAsDate = new Date();
-document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+document.getElementById('inputSaldoAwal').value = saldoAwal ? Number(saldoAwal).toLocaleString('id-ID') : '';
 
 function rupiah(n){ return 'Rp ' + Number(n).toLocaleString('id-ID') }
+function formatNominalInput(el){
+  let angka = el.value.replace(/\D/g,'');
+  if(!angka){ el.value=''; return; }
+  el.value = Number(angka).toLocaleString('id-ID');
+}
+function getNominalValue(){
+  return Number(document.getElementById('nominal').value.replace(/\D/g,'') || 0);
+}
 function show(p){
   ['dashboard','catat','laporan'].forEach(x=>{
     document.getElementById('page-'+x).classList.toggle('hidden', x!==p);
@@ -175,7 +183,7 @@ function show(p){
   render();
 }
 function simpanSaldoAwal(){
-  let v = Number(document.getElementById('inputSaldoAwal').value || 0);
+  let v = Number((document.getElementById('inputSaldoAwal').value || '').replace(/\D/g,'') || 0);
   saldoAwal = v;
   localStorage.setItem('saldoAwal', v);
   alert('Saldo awal disimpan: ' + rupiah(v));
@@ -183,7 +191,7 @@ function simpanSaldoAwal(){
   show('dashboard');
 }
 function openTools(){
-  document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+  document.getElementById('inputSaldoAwal').value = saldoAwal ? Number(saldoAwal).toLocaleString('id-ID') : '';
   document.getElementById('saldoAwalNow').innerText = rupiah(saldoAwal);
   document.getElementById('toolsOverlay').classList.add('open');
 }
@@ -211,7 +219,7 @@ function restoreData(){
       saldoAwal = newSaldoAwal;
       localStorage.setItem('catatKas', JSON.stringify(data));
       localStorage.setItem('saldoAwal', saldoAwal);
-      document.getElementById('inputSaldoAwal').value = saldoAwal || '';
+      document.getElementById('inputSaldoAwal').value = saldoAwal ? Number(saldoAwal).toLocaleString('id-ID') : '';
       document.getElementById('restoreFile').value = '';
       render();
       closeTools();
@@ -221,7 +229,7 @@ function restoreData(){
   reader.readAsText(file);
 }
 function simpan(){
-  let nominal = Number(document.getElementById('nominal').value);
+  let nominal = getNominalValue();
   let ket = document.getElementById('ket').value.trim();
   let tipe = document.getElementById('tipe').value;
   let tanggal = document.getElementById('tanggal').value;
@@ -243,7 +251,7 @@ function editTransaksi(id){
   if(!d) return;
   editId = id;
   document.getElementById('tipe').value = d.tipe;
-  document.getElementById('nominal').value = d.nominal;
+  document.getElementById('nominal').value = Number(d.nominal).toLocaleString('id-ID');
   document.getElementById('ket').value = d.ket;
   document.getElementById('tanggal').value = d.tanggal;
   document.getElementById('formTitle').innerText = 'Edit Transaksi';
@@ -306,7 +314,7 @@ function render(){
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.8 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN v9.9 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
