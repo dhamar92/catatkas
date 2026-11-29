@@ -309,12 +309,13 @@ function render(){
   selDash.innerHTML = '<option value="">Semua Transaksi</option>' + bulanSetDash.map(b=>`<option value="${b}">${b}</option>`).join('');
   if(valDash) selDash.value = valDash;
 
-  let recentFiltered = isSemua ? data : data.filter(d=>d.tanggal.startsWith(bulanDashboard));
+  // v9.10 - Transaksi Terakhir urut TANGGAL terbaru, bukan terakhir diinput
+  let recentFiltered = (isSemua ? [...data] : data.filter(d=>d.tanggal.startsWith(bulanDashboard))).sort((a,b)=> b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
   document.getElementById('recent').innerHTML = recentFiltered.slice(0,5).map(d=>`
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.9 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN v9.10 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
