@@ -94,10 +94,6 @@
     <b>Transaksi Terakhir</b>
     <div id="recent"></div>
   </div>
-  <div class="box no-print">
-    <b>Data</b>
-    <button class="secondary" onclick="resetData()">Hapus Semua Data</button>
-  </div>
 </div>
 
 <!-- CATAT -->
@@ -155,6 +151,11 @@
       <p>Upload file backup. Data lama akan diganti.</p>
       <input id="restoreFile" type="file" accept=".json,application/json">
       <button class="secondary" onclick="restoreData()">Restore Data</button>
+    </div>
+    <div class="tool-box" style="border-color:#fecaca">
+      <h4 style="color:#dc2626">🗑️ Hapus Semua Data</h4>
+      <p>Hapus semua transaksi. Saldo awal tetap tersimpan.</p>
+      <button style="background:#dc2626" onclick="resetData();closeTools()">Hapus Semua Data</button>
     </div>
   </div>
 </div>
@@ -316,7 +317,7 @@ function render(){
     <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.11 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN v9.12 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
