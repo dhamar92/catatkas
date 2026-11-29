@@ -49,6 +49,8 @@
   .tool-box h4{margin:0 0 4px}
   .tool-box p{font-size:13px;color:#64748b;margin:0}
   .hint{font-size:12px;color:#64748b;margin-top:8px}
+  .dot-bulan{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;flex-shrink:0}
+  .pill-bulan{display:inline-block;padding:5px 12px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -166,6 +168,28 @@ let saldoAwal = Number(localStorage.getItem('saldoAwal') || 0);
 let editId = null;
 document.getElementById('tanggal').valueAsDate = new Date();
 document.getElementById('inputSaldoAwal').value = saldoAwal ? Number(saldoAwal).toLocaleString('id-ID') : '';
+
+// v9.14 - Tanggal Indonesia + Warna per bulan
+const BULAN_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const WARNA_BULAN = ['#2563eb','#16a34a','#eab308','#f97316','#ec4899','#8b5cf6','#06b6d4','#84cc16','#f43f5e','#0ea5e9','#a16207','#475569'];
+function fmtTanggal(t){
+  if(!t) return '';
+  let p = t.split('-');
+  if(p.length !== 3) return t;
+  return Number(p[2]) + ' ' + BULAN_ID[Number(p[1])-1] + ' ' + p[0];
+}
+function fmtBulan(yyyymm){
+  if(!yyyymm) return 'Semua Bulan';
+  let p = yyyymm.split('-');
+  return BULAN_ID[Number(p[1])-1] + ' ' + p[0];
+}
+function warnaBulan(yyyymm){
+  if(!yyyymm) return '#64748b';
+  return WARNA_BULAN[Number(yyyymm.split('-')[1])-1] || '#64748b';
+}
+function dotBulan(tanggal){
+  return `<span class="dot-bulan" style="background:${warnaBulan(tanggal.slice(0,7))}"></span>`;
+}
 
 function rupiah(n){ return 'Rp ' + Number(n).toLocaleString('id-ID') }
 function formatNominalInput(el){
@@ -301,27 +325,26 @@ function render(){
   let totalSaldoBulanIni = saldoAwal + masukSampaiBulan - keluarSampaiBulan;
 
   document.getElementById('saldoAwalTxt').innerText = rupiah(totalSaldoBulanIni);
-  document.getElementById('labelTotalSaldo').innerText = isSemua ? 'Total Saldo - Semua Transaksi' : 'Total Saldo - ' + bulanDashboard;
+  document.getElementById('labelTotalSaldo').innerText = isSemua ? 'Total Saldo - Semua Transaksi' : 'Total Saldo - ' + fmtBulan(bulanDashboard);
   document.getElementById('totalMasuk').innerText = rupiah(masukBulanIni);
   document.getElementById('totalKeluar').innerText = rupiah(keluarBulanIni);
 
   let selDash = document.getElementById('filterBulanDashboard');
   let bulanSetDash = [...new Set([bulanIniDefault, ...data.map(d=>d.tanggal.slice(0,7))])].sort().reverse();
   let valDash = selDash.value;
-  selDash.innerHTML = '<option value="">Semua Transaksi</option>' + bulanSetDash.map(b=>`<option value="${b}">${b}</option>`).join('');
+  selDash.innerHTML = '<option value="">Semua Transaksi</option>' + bulanSetDash.map(b=>`<option value="${b}">${fmtBulan(b)}</option>`).join('');
   if(valDash) selDash.value = valDash;
 
-  // v9.10 - Transaksi Terakhir urut TANGGAL terbaru, bukan terakhir diinput
   let recentFiltered = (isSemua ? [...data] : data.filter(d=>d.tanggal.startsWith(bulanDashboard))).sort((a,b)=> b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
   document.getElementById('recent').innerHTML = recentFiltered.slice(0,5).map(d=>`
-    <div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
+    <div class="item"><div><b>${d.ket}</b><br><small>${dotBulan(d.tanggal)}${fmtTanggal(d.tanggal)}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit" onclick="editTransaksi(${d.id})">Edit</button><button class="del" onclick="hapus(${d.id})">Hapus</button></div></div></div>
   `).join('') || 'Belum ada transaksi';
 
-  // --- LAPORAN v9.12 - Saldo Awal = Saldo Akhir Bulan Sebelumnya ---
+  // --- LAPORAN ---
   let bulanSet = [...new Set(data.map(d=>d.tanggal.slice(0,7)))].sort().reverse();
   let sel = document.getElementById('filterBulan');
   let currentVal = sel.value;
-  sel.innerHTML = '<option value="">Semua Bulan</option>' + bulanSet.map(b=>`<option value="${b}">${b}</option>`).join('');
+  sel.innerHTML = '<option value="">Semua Bulan</option>' + bulanSet.map(b=>`<option value="${b}">${fmtBulan(b)}</option>`).join('');
   if(currentVal) sel.value = currentVal;
   let fb = sel.value, ft = document.getElementById('filterTipe').value;
   let filtered = data.filter(d => (!fb || d.tanggal.startsWith(fb)) && (!ft || d.tipe===ft));
@@ -345,7 +368,7 @@ function render(){
   let rows = sorted.map(d=>{
     berjalan += d.tipe==='masuk' ? d.nominal : -d.nominal;
     let saldoText = isFilterTipe ? '' : ` • Saldo: ${rupiah(berjalan)}`;
-    return `<div class="item"><div><b>${d.ket}</b><br><small>${d.tanggal} • ${d.tipe}${saldoText}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit no-print" onclick="editTransaksi(${d.id})">Edit</button><button class="del no-print" onclick="hapus(${d.id})">Hapus</button></div></div></div>`;
+    return `<div class="item"><div><b>${d.ket}</b><br><small>${dotBulan(d.tanggal)}${fmtTanggal(d.tanggal)} • ${d.tipe}${saldoText}</small></div><div style="text-align:right"><b style="color:${d.tipe==='masuk'?'#16a34a':'#dc2626'}">${d.tipe==='masuk'?'+':'-'} ${rupiah(d.nominal)}</b><div class="actions"><button class="edit no-print" onclick="editTransaksi(${d.id})">Edit</button><button class="del no-print" onclick="hapus(${d.id})">Hapus</button></div></div></div>`;
   }).join('');
 
   let headerSaldoAwal = isFilterTipe ? '' : `<div class="item"><div><b>Saldo Awal</b></div><b>${rupiah(saldoAwalPeriode)}</b></div>`;
@@ -357,14 +380,17 @@ function render(){
     footerLaporan = `<div class="item"><div><b>Saldo Akhir</b></div><b>${rupiah(saldoAkhirFiltered)}</b></div>`;
   }
 
+  let pillBulan = fb ? `<span class="pill-bulan" style="background:${warnaBulan(fb)}">${fmtBulan(fb)}</span>` : `<span class="pill-bulan" style="background:#64748b">Semua Bulan</span>`;
+
   document.getElementById('laporan').innerHTML = `
+    ${pillBulan}
     ${headerSaldoAwal}
     ${rows || 'Tidak ada data'}
     ${footerLaporan}
   `;
 }
 function exportCSV(){
-  // v9.13 - CSV ngikutin filter Laporan yang lagi aktif
+  // v9.13 - CSV ngikutin filter Laporan yang lagi aktif, tanggal di CSV tetep YYYY-MM-DD biar aman di Excel
   let fb = document.getElementById('filterBulan').value;
   let ft = document.getElementById('filterTipe').value;
   let filtered = data.filter(d => (!fb || d.tanggal.startsWith(fb)) && (!ft || d.tipe===ft));
@@ -395,4 +421,4 @@ function resetData(){ if(confirm('Hapus semua transaksi? Saldo awal tetap tersim
 render();
 </script>
 </body>
- </html>
+</html>
