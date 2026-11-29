@@ -20,9 +20,10 @@
   .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   .card{background:#fff;padding:14px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
   .card small{color:#64748b}
-  .card b{font-size:18px;display:block;margin-top:4px}
+  .card b{font-size:16px;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card.saldoAwal{grid-column:1 / -1;background:#0f172a;color:#fff}
   .card.saldoAwal small{color:#cbd5e1}
+  .card.saldoAwal b{font-size:20px;white-space:normal}
   .in b{color:#16a34a}.out b{color:#dc2626}
   .box{background:#fff;padding:16px;border-radius:14px;margin-top:14px}
   .box.editing{border:2px solid #f59e0b;background:#fffbeb}
