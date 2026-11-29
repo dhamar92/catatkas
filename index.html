@@ -364,13 +364,35 @@ function render(){
   `;
 }
 function exportCSV(){
-  let masuk = data.filter(d=>d.tipe==='masuk').reduce((a,b)=>a+b.nominal,0);
-  let keluar = data.filter(d=>d.tipe==='keluar').reduce((a,b)=>a+b.nominal,0);
-  let csv = "LAPORAN CATATKAS\nSaldo Awal,"+saldoAwal+"\nTanggal,Tipe,Keterangan,Nominal\n" + data.map(d=>`${d.tanggal},${d.tipe},"${d.ket}",${d.nominal}`).join("\n") + `\nTotal Masuk,${masuk}\nTotal Keluar,${keluar}\nSaldo Akhir,${saldoAwal+masuk-keluar}`;
-  let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='laporan-catatKas.csv'; a.click();
+  // v9.13 - CSV ngikutin filter Laporan yang lagi aktif
+  let fb = document.getElementById('filterBulan').value;
+  let ft = document.getElementById('filterTipe').value;
+  let filtered = data.filter(d => (!fb || d.tanggal.startsWith(fb)) && (!ft || d.tipe===ft));
+  let sorted = [...filtered].sort((a,b)=> a.tanggal.localeCompare(b.tanggal));
+
+  let saldoAwalPeriode = saldoAwal;
+  if(fb){
+    let masukSebelum = data.filter(d=>d.tipe==='masuk' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    let keluarSebelum = data.filter(d=>d.tipe==='keluar' && d.tanggal.slice(0,7) < fb).reduce((a,b)=>a+b.nominal,0);
+    saldoAwalPeriode = saldoAwal + masukSebelum - keluarSebelum;
+  }
+
+  let masukFiltered = filtered.filter(d=>d.tipe==='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluarFiltered = filtered.filter(d=>d.tipe==='keluar').reduce((a,b)=>a+b.nominal,0);
+  let saldoAkhirFiltered = saldoAwalPeriode + masukFiltered - keluarFiltered;
+
+  let headerLabel = 'LAPORAN CATATKAS' + (fb ? ' - ' + fb : ' - Semua Bulan') + (ft ? ' - ' + ft.toUpperCase() : '');
+  let csv = headerLabel + "\nSaldo Awal,"+saldoAwalPeriode+"\nTanggal,Tipe,Keterangan,Nominal\n" + sorted.map(d=>`${d.tanggal},${d.tipe},"${d.ket}",${d.nominal}`).join("\n");
+  if(!ft){
+    csv += `\nTotal Masuk,${masukFiltered}\nTotal Keluar,${keluarFiltered}\nSaldo Akhir,${saldoAkhirFiltered}`;
+  } else {
+    csv += `\nTotal ${ft === 'masuk' ? 'Masuk' : 'Keluar'},${ft === 'masuk' ? masukFiltered : keluarFiltered}`;
+  }
+  let fileName = 'laporan-catatKas' + (fb ? '-' + fb : '') + (ft ? '-' + ft : '') + '.csv';
+  let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=fileName; a.click();
 }
 function resetData(){ if(confirm('Hapus semua transaksi? Saldo awal tetap tersimpan.')){ data=[]; localStorage.removeItem('catatKas'); localStorage.removeItem('kasTim'); batalEdit(true); render(); } }
 render();
 </script>
 </body>
-</html>
+ </html>
